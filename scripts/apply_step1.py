@@ -3,7 +3,7 @@
 Step 1 patcher for official DrKLO/Telegram:
 - Injects TG_API_ID and TG_API_HASH into BuildVars.java (from GitHub Secrets)
 - Changes AppName / AppNameBeta to Oceangram in strings.xml
-- Changes applicationId in TMessagesProj_App/build.gradle and matching package_name in google-services.json
+- Changes defaultConfig.applicationId in TMessagesProj_App/build.gradle and matching package_name in google-services.json
 - Replaces ic_launcher.png / ic_launcher_round.png with Oceangram icons
 Fails loudly if expected official strings are not found.
 """
@@ -60,12 +60,20 @@ if s1 != 1 or s2 != 1:
 strings_xml.write_text(sx, encoding="utf-8")
 print("OK: Patched strings.xml")
 
-# 3. applicationId in TMessagesProj_App/build.gradle
+# 3. applicationId in TMessagesProj_App/build.gradle (real DrKLO/Telegram uses defaultConfig.applicationId = APP_PACKAGE)
 app_gradle = repo_root / "TMessagesProj_App/build.gradle"
 if not app_gradle.exists():
     sys.exit(f"ERROR: Not found: {app_gradle}")
 gd = app_gradle.read_text(encoding="utf-8")
-if 'applicationId "org.telegram.messenger"' in gd:
+if "defaultConfig.applicationId = APP_PACKAGE" in gd:
+    gd = gd.replace(
+        "defaultConfig.applicationId = APP_PACKAGE",
+        f'defaultConfig.applicationId = "{APP_ID_STR}"',
+        1,
+    )
+    app_gradle.write_text(gd, encoding="utf-8")
+    print(f"OK: Patched defaultConfig.applicationId -> {APP_ID_STR} in TMessagesProj_App/build.gradle")
+elif 'applicationId "org.telegram.messenger"' in gd:
     gd = gd.replace('applicationId "org.telegram.messenger"', f'applicationId "{APP_ID_STR}"', 1)
     app_gradle.write_text(gd, encoding="utf-8")
     print(f"OK: Patched applicationId -> {APP_ID_STR} in TMessagesProj_App/build.gradle")
