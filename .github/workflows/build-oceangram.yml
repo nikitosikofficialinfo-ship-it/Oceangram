@@ -26,10 +26,11 @@ jobs:
 
       - name: Clone official DrKLO/Telegram at exact commit
         run: |
+          COMMIT=$(echo "${{ inputs.telegram_commit }}" | tr -d '[:space:]')
           git init telegram
           cd telegram
           git remote add origin https://github.com/DrKLO/Telegram.git
-          git fetch --depth 1 origin "${{ inputs.telegram_commit }}"
+          git fetch --depth 1 origin "$COMMIT"
           git checkout FETCH_HEAD
           git submodule update --init --recursive --depth 1
           echo "Checked out commit: $(git rev-parse HEAD)"
@@ -40,12 +41,18 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      - name: Setup Gradle Cache
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Install Android SDK 36, Build-Tools 36.0.0, NDK 27.2.12479018 & CMake
         uses: android-actions/setup-android@v3
         with:
           packages: "platforms;android-36 build-tools;36.0.0 ndk;27.2.12479018 cmake;3.22.1"
 
-      - name: Apply Step 1 patch (name, applicationId, icon, Secrets)
+      - name: Install Pillow for icon resizing
+        run: python3 -m pip install --quiet pillow
+
+      - name: Apply Step 1 patch (name, applicationId, auto-icon, Secrets)
         env:
           TG_API_ID: ${{ secrets.TG_API_ID }}
           TG_API_HASH: ${{ secrets.TG_API_HASH }}
